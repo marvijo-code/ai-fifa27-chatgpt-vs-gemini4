@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07141a">
+  <link rel="icon" href="data:,">
+  <title>FIFA 27 | Match Day</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main id="match-root" class="match-root">
+    <canvas id="game-canvas" class="game-canvas" aria-label="Live 3D football match"></canvas>
+    <header id="scoreboard" class="scoreboard">
+      <div class="broadcast-brand"><span class="brand-mark">27</span><span>LIVE<br><b>MATCH DAY</b></span></div>
+      <div class="team-name home-name"><i id="home-badge"></i><span id="home-team-name">BLUE CITY</span></div>
+      <div class="score-block"><strong id="home-score">0</strong><span>:</span><strong id="away-score">0</strong></div>
+      <div class="team-name away-name"><i id="away-badge"></i><span id="away-team-name">RED UNITED</span></div>
+      <div class="clock-block"><span class="live-dot"></span><span id="match-clock">00:00</span></div>
+    </header>
+    <div id="match-tag" class="match-tag">FRIENDLY · LIVE</div>
+    <section class="right-controls" aria-label="Match settings">
+      <button id="demo-toggle" class="demo-toggle" type="button" aria-pressed="false"><span class="demo-icon">AI</span><span><b>DEMO MODE</b><small id="demo-state">OFF · YOU PLAY</small></span><span class="toggle-track"><i></i></span></button>
+      <button id="mute-toggle" class="icon-button" type="button" aria-label="Mute audio" title="Mute audio">♫</button>
+    </section>
+    <section id="club-drawer" class="club-drawer" aria-label="Club selection">
+      <label class="club-choice" for="home-club">HOME<select id="home-club" class="club-select"><option value="madrid">Madrid Royal</option><option value="manchester" selected>Manchester Blue</option><option value="barcelona">Barcelona Blau</option><option value="bayern">Bayern Red</option></select></label>
+      <span class="club-versus">VS</span>
+      <label class="club-choice" for="away-club">AWAY<select id="away-club" class="club-select"><option value="madrid">Madrid Royal</option><option value="manchester">Manchester Blue</option><option value="barcelona">Barcelona Blau</option><option value="bayern" selected>Bayern Red</option></select></label>
+    </section>
+    <div class="match-toast" id="match-toast" aria-live="polite"></div>
+    <section id="bottom-hud" class="bottom-hud">
+      <div class="player-card"><div class="player-number" id="player-number">10</div><div class="player-info"><strong id="player-name">M. Silva</strong><span id="player-role">BLUE CITY · ATT</span><div class="stamina-track"><i id="stamina-fill"></i></div></div><span class="control-hint">L SHIFT<br><b>SPRINT</b></span></div>
+      <div class="action-panel"><div class="hud-options"><label>FORMATION <select id="formation-select" class="hud-select"><option>4-3-3</option><option>4-4-2</option><option>Attacking</option></select></label><button id="penalties-button" class="hud-button" type="button">PENALTIES</button></div><div class="power-label"><span>SHOT POWER</span><b id="power-value">READY</b></div><div class="power-track"><i id="power-fill"></i><span></span></div><div class="action-hints"><span><kbd>WASD</kbd> MOVE</span><span><kbd>E</kbd> PASS</span><span><kbd>SPACE</kbd> SHOOT</span><span><kbd>Q</kbd> SWITCH</span><span><kbd>F</kbd> TACKLE</span></div></div>
+      <div class="radar-card"><div class="radar-title"><span>TACTICAL RADAR</span><span class="radar-live">LIVE</span></div><canvas id="minimap" width="220" height="132" aria-label="Live tactical radar"></canvas><div class="radar-legend"><span><i class="radar-blue"></i> HOME</span><span><i class="radar-red"></i> AWAY</span><span><i class="radar-ball"></i> BALL</span></div></div>
+    </section>
+    <div id="commentary-ticker" class="commentary-ticker" aria-live="polite"><b>LIVE</b><span id="commentary-text">Kick-off. The match is underway.</span></div>
+    <section id="penalty-overlay" class="penalty-overlay" aria-label="Penalty shootout">
+      <div class="penalty-heading"><b>PENALTY SHOOTOUT</b><span id="penalty-status">KICK 1 OF 5</span></div>
+      <div class="aim-reticle" id="aim-reticle">+</div><div class="penalty-meter"><i id="penalty-power"></i></div>
+      <div class="penalty-score" id="penalty-score">HOME 0 - 0 AWAY</div>
+      <div class="penalty-actions"><button id="penalty-kick" class="hud-button" type="button">TAKE KICK</button><button id="full-match-button" class="hud-button" type="button">FULL MATCH</button></div>
+    </section>
+    <div id="goal-banner" class="goal-banner"><span>GOAL</span><b id="goal-scorer">WHAT A FINISH!</b></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIFA 27 3D - Champions Night Stadium</title>
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060d1c;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      outline: none;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Broadcast HUD Bar (non-overlapping at 960x1000 and wider) */
+    .top-hud-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Top-Left Broadcast Scorebug */
+    .scorebug-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .scorebug {
+      display: flex;
+      align-items: center;
+      background: rgba(8, 15, 32, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 9px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      height: 38px;
+    }
+
+    .league-pill {
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 0 8px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .team-cell {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 7px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .club-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.5px solid #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0 9px;
+      height: 100%;
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .score-sep {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .clock-box {
+      padding: 0 8px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.96);
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      color: #38bdf8;
+      font-weight: 800;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .mode-tag {
+      padding: 0 8px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #4ade80;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .mode-tag.demo-live {
+      color: #facc15;
+    }
+
+    /* Compact Toggleable Club Selector Drawer */
+    .club-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(8, 15, 32, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 10px;
+      padding: 10px 12px;
+      width: 376px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .club-drawer.open {
+      display: flex;
+    }
+
+    .club-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .club-row-label {
+      width: 44px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .club-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      flex: 1;
+    }
+
+    .club-opt {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .club-opt:hover {
+      border-color: #38bdf8;
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .club-opt.selected {
+      border-color: #facc15;
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
+    }
+
+    .club-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* Top-Right Controls */
+    .top-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-left: auto;
+    }
+
+    .hud-btn {
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(8, 15, 32, 0.92);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .hud-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    .hud-btn.muted {
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
+
+    /* Dramatic Goal Banner + Instant Replay Badge */
+    .goal-banner {
+      --club-primary: #38bdf8;
+      --club-accent: #facc15;
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.86);
+      opacity: 0;
+      pointer-events: none;
+      min-width: 390px;
+      padding: 14px 28px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(8, 15, 32, 0.94), rgba(15, 23, 42, 0.92));
+      border: 2px solid var(--club-primary);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.45), 0 16px 40px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.2, 0.85, 0.3, 1.2);
+      z-index: 30;
+    }
+
+    .goal-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      animation: goalFlash 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes goalFlash {
+      0% {
+        box-shadow: 0 0 24px var(--club-primary), 0 12px 32px rgba(0, 0, 0, 0.55);
+        border-color: var(--club-primary);
+      }
+      100% {
+        box-shadow: 0 0 42px var(--club-accent), 0 16px 38px rgba(0, 0, 0, 0.65);
+        border-color: var(--club-accent);
+      }
+    }
+
+    .goal-title {
+      font-size: 30px;
+      font-weight: 950;
+      letter-spacing: 0.14em;
+      color: #facc15;
+      text-shadow: 0 3px 14px rgba(250, 204, 21, 0.55);
+      line-height: 1.05;
+    }
+
+    .goal-team {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+    }
+
+    .goal-scorer {
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #93c5fd;
+      letter-spacing: 0.06em;
+    }
+
+    .replay-badge {
+      position: fixed;
+      top: 74px;
+      right: 16px;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.9);
+      border: 1px solid rgba(254, 202, 202, 0.6);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
+      z-index: 28;
+    }
+
+    .replay-badge.visible {
+      display: inline-flex;
+    }
+
+    .replay-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: blinkDot 0.65s infinite alternate;
+    }
+
+    @keyframes blinkDot {
+      from { opacity: 1; }
+      to { opacity: 0.2; }
+    }
+
+    /* Penalty Shootout Overlay HUD */
+    .penalty-hud {
+      position: fixed;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      z-index: 24;
+    }
+
+    .penalty-hud.visible {
+      display: block;
+    }
+
+    .penalty-top-card {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(8, 15, 32, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      min-width: 390px;
+    }
+
+    .penalty-round-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #38bdf8;
+      text-transform: uppercase;
+    }
+
+    .penalty-board-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .penalty-team-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .penalty-team-name {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #e2e8f0;
+    }
+
+    .penalty-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .pen-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.85);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .pen-dot.goal {
+      background: #16a34a;
+      border-color: #86efac;
+    }
+
+    .pen-dot.miss {
+      background: #dc2626;
+      border-color: #fca5a5;
+    }
+
+    .penalty-score {
+      font-size: 24px;
+      font-weight: 900;
+      color: #facc15;
+      font-variant-numeric: tabular-nums;
+      min-width: 68px;
+      text-align: center;
+    }
+
+    .penalty-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+    }
+
+    .penalty-controls-card {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(8, 15, 32, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+      pointer-events: auto;
+    }
+
+    .penalty-power-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 170px;
+    }
+
+    .penalty-power-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .penalty-power-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+    }
+
+    .penalty-power-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e 0%, #facc15 65%, #ef4444 100%);
+      transition: width 0.04s linear;
+    }
+
+    .pen-action-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .pen-action-btn.primary {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #86efac;
+      color: #ffffff;
+    }
+
+    .pen-action-btn.primary:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .pen-action-btn.secondary {
+      background: rgba(30, 41, 59, 0.95);
+      color: #e2e8f0;
+    }
+
+    .pen-action-btn.secondary:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    /* Bottom-Left Active Player Card */
+    .player-card {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      width: 242px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(8, 15, 32, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-id {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .player-num {
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .player-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .formation-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      flex-shrink: 0;
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meter-label {
+      width: 48px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .meter-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .meter-row.power-row .meter-fill {
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
+    }
+
+    .meter-row.power-row.charging .meter-label {
+      color: #facc15;
+    }
+
+    .controls-hint {
+      font-size: 10px;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      padding-top: 5px;
+      line-height: 1.35;
+    }
+
+    /* Bottom-Center Live Broadcast Commentary Ticker */
+    .commentary-ticker {
+      position: fixed;
+      bottom: 12px;
+      left: 266px;
+      right: 232px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px 0 8px;
+      border-radius: 10px;
+      background: rgba(8, 15, 32, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .commentary-tag {
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .commentary-tag.goal {
+      background: #f59e0b;
+      color: #090d16;
+    }
+
+    .commentary-min {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .commentary-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .commentary-text.pulse {
+      animation: tickerIn 0.28s ease-out;
+    }
+
+    @keyframes tickerIn {
+      from {
+        opacity: 0.2;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Bottom-Right Tactical Pitch Radar */
+    .radar-card {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      padding: 5px;
+      border-radius: 10px;
+      background: rgba(8, 15, 32, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+    }
+
+    #radar-canvas {
+      display: block;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="FIFA 27 3D Football Stadium"></canvas>
+
+  <div class="hud-layer">
+    <!-- Top Non-Overlapping Broadcast Bar -->
+    <div class="top-hud-bar">
+      <!-- Top-Left Scorebug + Toggleable Club Drawer -->
+      <div class="scorebug-wrap">
+        <div class="scorebug" id="hud-scorebug">
+          <div class="league-pill">FIFA 27</div>
+          <div class="team-cell">
+            <span class="club-badge" id="hud-home-badge">MN</span>
+            <span id="hud-home-name">MNC</span>
+          </div>
+          <div class="score-box">
+            <span id="hud-home-score">0</span>
+            <span class="score-sep">-</span>
+            <span id="hud-away-score">0</span>
+          </div>
+          <div class="team-cell">
+            <span id="hud-away-name">BAY</span>
+            <span class="club-badge" id="hud-away-badge">BA</span>
+          </div>
+          <div class="clock-box" id="hud-clock">00:00</div>
+          <div class="mode-tag" id="hud-mode-tag">LIVE MATCH</div>
+        </div>
+
+        <div class="club-drawer hud-interactive" id="club-drawer" aria-label="Club Selector">
+          <div class="club-row">
+            <span class="club-row-label">HOME</span>
+            <div class="club-grid">
+              <button type="button" class="club-opt" data-side="home" data-club="madrid">
+                <span class="club-swatch" style="background:#f8fafc;border-color:#d4af37;"></span>Madrid
+              </button>
+              <button type="button" class="club-opt selected" data-side="home" data-club="mancity">
+                <span class="club-swatch" style="background:#6cabdd;border-color:#ffffff;"></span>Man Blue
+              </button>
+              <button type="button" class="club-opt" data-side="home" data-club="barca">
+                <span class="club-swatch" style="background:linear-gradient(90deg,#004d98 50%,#a50044 50%);border-color:#edbb00;"></span>Barca
+              </button>
+              <button type="button" class="club-opt" data-side="home" data-club="bayern">
+                <span class="club-swatch" style="background:#dc052d;border-color:#ffffff;"></span>Bayern
+              </button>
+            </div>
+          </div>
+          <div class="club-row">
+            <span class="club-row-label">AWAY</span>
+            <div class="club-grid">
+              <button type="button" class="club-opt" data-side="away" data-club="madrid">
+                <span class="club-swatch" style="background:#f8fafc;border-color:#d4af37;"></span>Madrid
+              </button>
+              <button type="button" class="club-opt" data-side="away" data-club="mancity">
+                <span class="club-swatch" style="background:#6cabdd;border-color:#ffffff;"></span>Man Blue
+              </button>
+              <button type="button" class="club-opt" data-side="away" data-club="barca">
+                <span class="club-swatch" style="background:linear-gradient(90deg,#004d98 50%,#a50044 50%);border-color:#edbb00;"></span>Barca
+              </button>
+              <button type="button" class="club-opt selected" data-side="away" data-club="bayern">
+                <span class="club-swatch" style="background:#dc052d;border-color:#ffffff;"></span>Bayern
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right Broadcast Action Strip -->
+      <div class="top-controls hud-interactive">
+        <button type="button" class="hud-btn" id="btn-clubs-toggle" title="Select Home & Away Clubs (C)">CLUBS</button>
+        <button type="button" class="hud-btn" id="btn-formation-toggle" title="Cycle Tactical Formation (T)">FORM: 4-3-3</button>
+        <button type="button" class="hud-btn" id="btn-penalties-toggle" title="Penalty Shootout Quick Mode (P)">PENALTIES</button>
+        <button type="button" class="hud-btn" id="btn-demo-toggle" title="Toggle AI vs AI Demo Mode">DEMO: OFF</button>
+        <button type="button" class="hud-btn" id="btn-mute-toggle" title="Toggle Stadium Audio (M)">AUDIO: ON</button>
+        <button type="button" class="hud-btn" id="btn-reset-match" title="Reset Match (R)">RESET</button>
+      </div>
+    </div>
+
+    <!-- Dramatic Goal Banner + Slow-Mo Replay Badge -->
+    <div class="goal-banner" id="goal-banner">
+      <div class="goal-title">GOAL!</div>
+      <div class="goal-team" id="goal-banner-team">MANCHESTER BLUE SCORES!</div>
+      <div class="goal-scorer" id="goal-banner-scorer">E. NOVA</div>
+    </div>
+    <div class="replay-badge" id="replay-badge">
+      <span class="replay-dot"></span>
+      <span>INSTANT REPLAY - SLOW-MO</span>
+    </div>
+
+    <!-- Penalty Shootout Quick Mode HUD -->
+    <div class="penalty-hud" id="penalty-hud">
+      <div class="penalty-top-card">
+        <div class="penalty-round-label" id="penalty-round-label">ROUND 1/5 - MNC KICK</div>
+        <div class="penalty-board-row">
+          <div class="penalty-team-col">
+            <span class="penalty-team-name" id="penalty-home-name">MNC</span>
+            <div class="penalty-dots" id="penalty-home-dots"></div>
+          </div>
+          <div class="penalty-score" id="penalty-score">0 - 0</div>
+          <div class="penalty-team-col">
+            <span class="penalty-team-name" id="penalty-away-name">BAY</span>
+            <div class="penalty-dots" id="penalty-away-dots"></div>
+          </div>
+        </div>
+        <div class="penalty-status" id="penalty-status">Aim with WASD/Arrows, hold & release Space to shoot!</div>
+      </div>
+
+      <div class="penalty-controls-card">
+        <div class="penalty-power-wrap">
+          <span class="penalty-power-label">SHOT POWER</span>
+          <div class="penalty-power-track">
+            <div class="penalty-power-fill" id="penalty-power-fill"></div>
+          </div>
+        </div>
+        <button type="button" class="pen-action-btn primary" id="btn-penalty-shoot">SHOOT</button>
+        <button type="button" class="pen-action-btn secondary" id="btn-penalty-again" style="display:none;">PLAY AGAIN</button>
+        <button type="button" class="pen-action-btn secondary" id="btn-penalty-exit">RETURN TO MATCH</button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Active Player Card -->
+    <div class="player-card" id="hud-player-card">
+      <div class="player-header">
+        <div class="player-id">
+          <span class="player-num" id="hud-player-num">#9</span>
+          <span class="player-name" id="hud-player-name">E. NOVA</span>
+        </div>
+        <span class="formation-chip" id="hud-formation-label">4-3-3</span>
+      </div>
+      <div class="meter-row">
+        <span class="meter-label">STAMINA</span>
+        <div class="meter-track">
+          <div class="meter-fill" id="hud-stamina-fill"></div>
+        </div>
+      </div>
+      <div class="meter-row power-row" id="hud-power-row">
+        <span class="meter-label">POWER</span>
+        <div class="meter-track">
+          <div class="meter-fill" id="hud-power-fill"></div>
+        </div>
+      </div>
+      <div class="controls-hint">
+        WASD/Arrows: Move | Shift: Sprint | E: Pass | Space: Shoot | F: Tackle | Q: Switch
+      </div>
+    </div>
+
+    <!-- Bottom-Center Live Broadcast Commentary Ticker -->
+    <div class="commentary-ticker" id="commentary-ticker" aria-live="polite">
+      <span class="commentary-tag" id="commentary-tag">LIVE</span>
+      <span class="commentary-min" id="commentary-min">00:00</span>
+      <span class="commentary-text" id="commentary-text">Welcome to Stadium 3D! Manchester Blue take on Bayern Red under the floodlights.</span>
+    </div>
+
+    <!-- Bottom-Right Pitch Radar -->
+    <div class="radar-card">
+      <canvas id="radar-canvas" width="204" height="130"></canvas>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
